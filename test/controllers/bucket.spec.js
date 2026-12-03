@@ -323,17 +323,9 @@ describe('Operations on Buckets', () => {
       expect(data.CommonPrefixes[2]).to.have.property('Prefix', 'folder1/folder4/')
     })
 
-    it('truncates a listing to 500 objects', async (ctx) => {
+    it('truncates a listing to 500 objects', async () => {
       await generateTestObjects(s3Client, 'bucket-a', 1000)
-      let data
-      try {
-        data = await s3Client.listObjectsV2({ Bucket: 'bucket-a', MaxKeys: 500 }).promise()
-      } catch (e) {
-        // mosty happen in node 18 with the error "EMFILE: too many open files"
-        if (e.code === 'InternalError') {
-          ctx.skip()
-        }
-      }
+      const data = await s3Client.listObjectsV2({ Bucket: 'bucket-a', MaxKeys: 500 }).promise()
       expect(data.IsTruncated).to.be.true
       expect(data.KeyCount).to.equal(500)
       expect(data.Contents).to.have.lengthOf(500)
@@ -347,51 +339,40 @@ describe('Operations on Buckets', () => {
       expect(data.Contents).to.have.lengthOf(0)
     })
 
-    it('lists at most 1000 objects', async (ctx) => {
+    it('lists at most 1000 objects', async () => {
       await generateTestObjects(s3Client, 'bucket-a', 1100)
-      let data
-      try {
-        data = await s3Client.listObjectsV2({ Bucket: 'bucket-a', MaxKeys: 1100 }).promise()
-      } catch (e) {
-        // mosty happen in node 18 with the error "EMFILE: too many open files"
-        if (e.code === 'InternalError') {
-          ctx.skip()
-        }
-      }
+      const data = await s3Client.listObjectsV2({ Bucket: 'bucket-a', MaxKeys: 1100 }).promise()
       expect(data.IsTruncated).to.be.true
       expect(data.MaxKeys).to.equal(1100)
       expect(data.Contents).to.have.lengthOf(1000)
       expect(data.KeyCount).to.equal(1000)
     }, 30000)
 
-    it('lists 100 objects and return a continuation token', async (ctx) => {
+    it('lists 100 objects and return a continuation token', async () => {
       await generateTestObjects(s3Client, 'bucket-a', 200)
-      let data
-      try {
-        data = await s3Client.listObjectsV2({ Bucket: 'bucket-a', MaxKeys: 100 }).promise()
-      } catch (e) {
-        // mosty happen in node 18 with the error "EMFILE: too many open files"
-        if (e.code === 'InternalError') {
-          ctx.skip()
-        }
-      }
+      const data = await s3Client.listObjectsV2({ Bucket: 'bucket-a', MaxKeys: 100 }).promise()
       expect(data.IsTruncated).to.be.true
       expect(data.Contents).to.have.lengthOf(100)
       expect(data.KeyCount).to.equal(100)
       expect(data.NextContinuationToken).to.exist
     }, 30000)
 
-    it('lists additional objects using a continuation token', async (ctx) => {
+    it('accepts a continuation token generated with legacy DES', async () => {
+      await generateTestObjects(s3Client, 'bucket-a', 3)
+      // DES-CBC for us-east-1/bucket-a/key0 with IV d401020304050607.
+      const token = '1AECAwQFBgeBgiaORFG9vwnCXM8vwQl3J2rWQ4dDj6o='
+      const data = await s3Client
+        .listObjectsV2({ Bucket: 'bucket-a', ContinuationToken: token })
+        .promise()
+      expect(data.Contents.map((object) => object.Key)).to.deep.equal(['key1', 'key2'])
+      expect(data.ContinuationToken).to.equal(token)
+      expect(data.IsTruncated).to.be.false
+      expect(data.NextContinuationToken).to.not.exist
+    })
+
+    it('lists additional objects using a continuation token', async () => {
       await generateTestObjects(s3Client, 'bucket-a', 500)
-      let data
-      try {
-        data = await s3Client.listObjectsV2({ Bucket: 'bucket-a', MaxKeys: 400 }).promise()
-      } catch (e) {
-        // mosty happen in node 18 with the error "EMFILE: too many open files"
-        if (e.code === 'InternalError') {
-          ctx.skip()
-        }
-      }
+      const data = await s3Client.listObjectsV2({ Bucket: 'bucket-a', MaxKeys: 400 }).promise()
       expect(data.IsTruncated).to.be.true
       expect(data.Contents).to.have.lengthOf(400)
       expect(data.NextContinuationToken).to.exist
