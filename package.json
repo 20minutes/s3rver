@@ -19,7 +19,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git@github.com:20minutes/s3rver.git"
+    "url": "git+https://github.com/20minutes/s3rver.git"
   },
   "bugs": {
     "url": "https://github.com/20minutes/s3rver/issues"
@@ -39,7 +39,9 @@
     "lib/",
     "example/*.xml"
   ],
-  "bin": "bin/s3rver.js",
+  "bin": {
+    "s3rver": "bin/s3rver.js"
+  },
   "engines": {
     "node": ">= 24"
   },
