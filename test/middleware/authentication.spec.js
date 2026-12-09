@@ -2,6 +2,7 @@ const express = require('express')
 const fs = require('node:fs')
 const { URL } = require('node:url')
 const axios = require('axios')
+const { HeadBucketCommand, ListObjectsV2Command, S3Client } = require('@aws-sdk/client-s3')
 
 const { toISO8601String } = require('../../lib/utils')
 
@@ -432,5 +433,26 @@ describe('REST Authentication', () => {
     }
     expect(res.status).to.equal(403)
     expect(res.data).to.contain('<Code>SignatureDoesNotMatch</Code>')
+  })
+
+  it('accepts path-style bucket requests signed by AWS SDK v3 with a trailing slash [v4]', async () => {
+    // No test wrapper here: a plain SDK v3 client sends and signs /bucket-a/
+    const client = new S3Client({
+      endpoint: s3Client.endpoint.href.replace(/\/$/, ''),
+      region: 'us-east-1',
+      forcePathStyle: true,
+      credentials: { accessKeyId: 'S3RVER', secretAccessKey: 'S3RVER' },
+    })
+    await client.send(new HeadBucketCommand({ Bucket: 'bucket-a' }))
+    const data = await client.send(new ListObjectsV2Command({ Bucket: 'bucket-a' }))
+    expect(data.Name).to.equal('bucket-a')
+
+    let err
+    try {
+      await client.send(new HeadBucketCommand({ Bucket: 'no-such-bucket' }))
+    } catch (e) {
+      err = e
+    }
+    expect(err.$metadata.httpStatusCode).to.equal(404)
   })
 })
