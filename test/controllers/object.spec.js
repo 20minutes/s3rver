@@ -1022,6 +1022,7 @@ describe('Operations on Objects', () => {
       it('fails to store an object when no decoded content length is provided', async () => {
         const chunks = ['Hello!', '']
         const signer = createSigner({ Bucket: 'bucket-a', Key: 'text' }, chunks)
+        // biome-ignore lint/performance/noDelete: This header must be absent rather than set to undefined.
         delete signer.request.headers['X-Amz-Decoded-Content-Length']
         const opts = signer.sign()
         const req = http.request(opts)

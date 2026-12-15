@@ -179,6 +179,7 @@ class S3 {
 
     if (res.CopyObjectResult) {
       Object.assign(res, res.CopyObjectResult)
+      // biome-ignore lint/performance/noDelete: This fixture requires an absent property, not an undefined value.
       delete res.CopyObjectResult
     }
 
@@ -190,6 +191,7 @@ class S3 {
       res.LocationConstraint ||= ''
     }
 
+    // biome-ignore lint/performance/noDelete: This fixture requires an absent property, not an undefined value.
     delete res.$metadata
 
     return res
