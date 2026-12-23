@@ -46,7 +46,7 @@
     "node": ">= 24"
   },
   "dependencies": {
-    "@koa/router": "^15.7.0",
+    "@koa/router": "^16.0.0",
     "busboy": "^1.6.0",
     "cleye": "^2.6.0",
     "fast-xml-parser": "^5.9.3",
